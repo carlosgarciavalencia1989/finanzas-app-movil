@@ -5,9 +5,31 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  function manejarLogin() {
-    console.log('Email:', email);
-    console.log('Password:', password);
+  async function manejarLogin() {
+    try {
+      const respuesta = await fetch('http://192.168.1.77:8000/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email,
+          password: password,
+        }),
+      });
+
+      const datos = await respuesta.json();
+
+      if (respuesta.ok) {
+        console.log('Token recibido:', datos.access_token);
+        alert('¡Login exitoso! 🎉');
+      } else {
+        alert('Error: ' + datos.detail);
+      }
+    } catch (error) {
+      console.log('Error de conexión:', error);
+      alert('No se pudo conectar con el servidor');
+    }
   }
 
   return (
@@ -41,7 +63,7 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    flex:1,
+    flex: 1,
     justifyContent: 'center',
     paddingHorizontal: 24,
     backgroundColor: '#EAEAED',
@@ -78,6 +100,6 @@ const styles = StyleSheet.create({
   botonTexto: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: 'bold'
-  }
+    fontWeight: 'bold',
+  },
 });
