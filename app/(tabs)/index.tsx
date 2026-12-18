@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
+import { guardarToken, obtenerToken } from '@/services/sesion';
+
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,14 +23,18 @@ export default function LoginScreen() {
       const datos = await respuesta.json();
 
       if (respuesta.ok) {
-        console.log('Token recibido:', datos.access_token);
+        await guardarToken(datos.access_token);
+
+        const tokenGuardado = await obtenerToken();
+        console.log('¿Token guardado?', tokenGuardado !== null);
+
         alert('¡Login exitoso! 🎉');
       } else {
         alert('Error: ' + datos.detail);
       }
     } catch (error) {
-      console.log('Error de conexión:', error);
-      alert('No se pudo conectar con el servidor');
+      console.log('Error en el login:', error);
+      alert('No se pudo iniciar sesión. Revisa la conexión con el servidor');
     }
   }
 
