@@ -65,10 +65,10 @@ export default function MetasScreen() {
         <Text style={styles.subtitulo}>Tu ahorro, paso a paso</Text>
       </View>
 
-      <View style={styles.tarjetaFondo}>
+      <TouchableOpacity style={styles.tarjetaFondo} onPress={() => router.push('/fondo-emergencia')}>
         <Text style={styles.fondoTitulo}>Calcula tu fondo de emergencia</Text>
         <Text style={styles.fondoTexto}>Cuánto ahorrar cada mes para tener tu colchón</Text>
-      </View>
+      </TouchableOpacity>
 
       {metas.length === 0 && (
         <View style={styles.tarjeta}>
