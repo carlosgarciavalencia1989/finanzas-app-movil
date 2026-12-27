@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { pedirConToken, SesionVencidaError } from '@/services/api';
 import { abreviarCOP, formatoCOP } from '@/utils/formato';
@@ -111,9 +111,9 @@ export default function MetasScreen() {
         );
       })}
 
-      <View style={styles.botonNueva}>
+      <TouchableOpacity style={styles.botonNueva} onPress={() => router.push('/nueva-meta')}>
         <Text style={styles.botonNuevaTexto}>+ Nueva meta de ahorro</Text>
-      </View>
+      </TouchableOpacity>
     </ScrollView>
   );
 }
