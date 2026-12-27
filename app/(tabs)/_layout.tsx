@@ -80,6 +80,13 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => <MaterialIcons size={24} name="track-changes" color={color} />,
         }}
       />
+      <Tabs.Screen
+        name="metas"
+        options={{
+          title: 'Metas',
+          tabBarIcon: ({ color }) => <MaterialIcons size={24} name="favorite" color={color} />,
+        }}
+      />
     </Tabs>
   );
 }
