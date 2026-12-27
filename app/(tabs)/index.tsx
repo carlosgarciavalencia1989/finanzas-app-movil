@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import ModalTransaccion from '@/components/modal-transaccion';
 import { pedirConToken, SesionVencidaError } from '@/services/api';
 import { borrarToken } from '@/services/sesion';
 import { formatoCOP } from '@/utils/formato';
@@ -108,33 +109,39 @@ export default function InicioScreen() {
   const [presupuestos, setPresupuestos] = useState<Presupuesto[]>([]);
   const [transacciones, setTransacciones] = useState<Transaccion[]>([]);
   const [error, setError] = useState('');
+  const [modalVisible, setModalVisible] = useState(false);
+
+  async function cargarDatos() {
+    try {
+      const [datosPerfil, datosResumen, datosPresupuestos, datosTransacciones] =
+        await Promise.all([
+          pedirConToken('/perfil'),
+          pedirConToken('/analisis/resumen'),
+          pedirConToken('/presupuestos'),
+          pedirConToken('/transacciones'),
+        ]);
+      setPerfil(datosPerfil);
+      setResumen(datosResumen);
+      setPresupuestos(datosPresupuestos);
+      setTransacciones(datosTransacciones);
+    } catch (e) {
+      if (e instanceof SesionVencidaError) {
+        router.replace('/login');
+        return;
+      }
+      console.log('Error al cargar el inicio:', e);
+      setError('No se pudieron cargar tus datos');
+    }
+  }
 
   useEffect(() => {
-    async function cargarDatos() {
-      try {
-        const [datosPerfil, datosResumen, datosPresupuestos, datosTransacciones] =
-          await Promise.all([
-            pedirConToken('/perfil'),
-            pedirConToken('/analisis/resumen'),
-            pedirConToken('/presupuestos'),
-            pedirConToken('/transacciones'),
-          ]);
-        setPerfil(datosPerfil);
-        setResumen(datosResumen);
-        setPresupuestos(datosPresupuestos);
-        setTransacciones(datosTransacciones);
-      } catch (e) {
-        if (e instanceof SesionVencidaError) {
-          router.replace('/login');
-          return;
-        }
-        console.log('Error al cargar el inicio:', e);
-        setError('No se pudieron cargar tus datos');
-      }
-    }
-
     cargarDatos();
   }, []);
+
+  function transaccionGuardada() {
+    setModalVisible(false);
+    cargarDatos();
+  }
 
   async function cerrarSesion() {
     await borrarToken();
@@ -168,99 +175,111 @@ export default function InicioScreen() {
     .slice(0, 5);
 
   return (
-    <ScrollView style={styles.pantalla} contentContainerStyle={styles.contenido}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.fecha}>{fechaDeHoy()}</Text>
-          <Text style={styles.saludo}>Hola, {perfil.nombre}</Text>
-        </View>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarTexto}>{perfil.nombre.charAt(0).toUpperCase()}</Text>
-        </View>
-      </View>
-
-      <View style={styles.tarjetaSaldo}>
-        <Text style={styles.eyebrow}>SALDO TOTAL</Text>
-        <Text style={styles.saldo}>{formatoCOP(resumen.saldo)}</Text>
-
-        <View style={styles.filaMini}>
-          <View style={styles.mini}>
-            <Text style={styles.miniEtiqueta}>Ingresos</Text>
-            <Text style={styles.miniMonto}>{formatoCOP(resumen.ingresos)}</Text>
+    <View style={styles.pantalla}>
+      <ScrollView contentContainerStyle={styles.contenido}>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.fecha}>{fechaDeHoy()}</Text>
+            <Text style={styles.saludo}>Hola, {perfil.nombre}</Text>
           </View>
-          <View style={styles.mini}>
-            <Text style={styles.miniEtiqueta}>Gastos</Text>
-            <Text style={styles.miniMonto}>{formatoCOP(resumen.gastos)}</Text>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarTexto}>{perfil.nombre.charAt(0).toUpperCase()}</Text>
           </View>
         </View>
-      </View>
 
-      {alerta !== null && (
-        <View style={alerta.tipo === 'roja' ? styles.alertaRoja : styles.alertaAmbar}>
-          <Text style={alerta.tipo === 'roja' ? styles.alertaRojaTexto : styles.alertaAmbarTexto}>
-            {alerta.mensaje}
-          </Text>
-        </View>
-      )}
+        <View style={styles.tarjetaSaldo}>
+          <Text style={styles.eyebrow}>SALDO TOTAL</Text>
+          <Text style={styles.saldo}>{formatoCOP(resumen.saldo)}</Text>
 
-      {presupuestos.length > 0 && (
-        <View style={styles.tarjeta}>
-          <View style={styles.filaTitulo}>
-            <Text style={styles.tarjetaTitulo}>Presupuesto del mes</Text>
-            <Text style={[styles.porcentaje, { color: colorTotal }]}>{porcentajeTotal}%</Text>
+          <View style={styles.filaMini}>
+            <View style={styles.mini}>
+              <Text style={styles.miniEtiqueta}>Ingresos</Text>
+              <Text style={styles.miniMonto}>{formatoCOP(resumen.ingresos)}</Text>
+            </View>
+            <View style={styles.mini}>
+              <Text style={styles.miniEtiqueta}>Gastos</Text>
+              <Text style={styles.miniMonto}>{formatoCOP(resumen.gastos)}</Text>
+            </View>
           </View>
-
-          <View style={styles.barraFondo}>
-            <View
-              style={[
-                styles.barraRelleno,
-                { width: `${Math.min(porcentajeTotal, 100)}%`, backgroundColor: colorTotal },
-              ]}
-            />
-          </View>
-
-          <Text style={styles.montos}>
-            {formatoCOP(totalGastado)} de {formatoCOP(totalLimite)}
-          </Text>
         </View>
-      )}
 
-      <View style={styles.tarjeta}>
-        <Text style={styles.tarjetaTitulo}>Movimientos</Text>
-
-        {recientes.length === 0 && (
-          <Text style={styles.montos}>Aún no hay movimientos</Text>
+        {alerta !== null && (
+          <View style={alerta.tipo === 'roja' ? styles.alertaRoja : styles.alertaAmbar}>
+            <Text style={alerta.tipo === 'roja' ? styles.alertaRojaTexto : styles.alertaAmbarTexto}>
+              {alerta.mensaje}
+            </Text>
+          </View>
         )}
 
-        {recientes.map((t) => {
-          const esIngreso = t.tipo === 'ingreso';
-          const color = COLORES_CATEGORIA[t.categoria] ?? '#85858C';
+        {presupuestos.length > 0 && (
+          <View style={styles.tarjeta}>
+            <View style={styles.filaTitulo}>
+              <Text style={styles.tarjetaTitulo}>Presupuesto del mes</Text>
+              <Text style={[styles.porcentaje, { color: colorTotal }]}>{porcentajeTotal}%</Text>
+            </View>
 
-          return (
-            <View key={t.id} style={styles.fila}>
-              <View style={[styles.icono, { backgroundColor: color }]}>
-                <Text style={styles.iconoTexto}>{t.categoria.charAt(0).toUpperCase()}</Text>
-              </View>
+            <View style={styles.barraFondo}>
+              <View
+                style={[
+                  styles.barraRelleno,
+                  { width: `${Math.min(porcentajeTotal, 100)}%`, backgroundColor: colorTotal },
+                ]}
+              />
+            </View>
 
-              <View style={styles.filaTextos}>
-                <Text style={styles.filaNombre}>{t.descripcion ?? t.categoria}</Text>
-                <Text style={styles.filaSubtitulo}>
-                  {t.categoria} · {fechaCorta(t.fecha)}
+            <Text style={styles.montos}>
+              {formatoCOP(totalGastado)} de {formatoCOP(totalLimite)}
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.tarjeta}>
+          <Text style={styles.tarjetaTitulo}>Movimientos</Text>
+
+          {recientes.length === 0 && (
+            <Text style={styles.montos}>Aún no hay movimientos</Text>
+          )}
+
+          {recientes.map((t) => {
+            const esIngreso = t.tipo === 'ingreso';
+            const color = COLORES_CATEGORIA[t.categoria] ?? '#85858C';
+
+            return (
+              <View key={t.id} style={styles.fila}>
+                <View style={[styles.icono, { backgroundColor: color }]}>
+                  <Text style={styles.iconoTexto}>{t.categoria.charAt(0).toUpperCase()}</Text>
+                </View>
+
+                <View style={styles.filaTextos}>
+                  <Text style={styles.filaNombre}>{t.descripcion ?? t.categoria}</Text>
+                  <Text style={styles.filaSubtitulo}>
+                    {t.categoria} · {fechaCorta(t.fecha)}
+                  </Text>
+                </View>
+
+                <Text style={[styles.filaMonto, esIngreso && styles.filaMontoIngreso]}>
+                  {esIngreso ? '+' : '-'}{formatoCOP(t.monto)}
                 </Text>
               </View>
+            );
+          })}
+        </View>
 
-              <Text style={[styles.filaMonto, esIngreso && styles.filaMontoIngreso]}>
-                {esIngreso ? '+' : '-'}{formatoCOP(t.monto)}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
+        <TouchableOpacity style={styles.botonSalir} onPress={cerrarSesion}>
+          <Text style={styles.botonSalirTexto}>Cerrar sesión</Text>
+        </TouchableOpacity>
+      </ScrollView>
 
-      <TouchableOpacity style={styles.botonSalir} onPress={cerrarSesion}>
-        <Text style={styles.botonSalirTexto}>Cerrar sesión</Text>
+      <TouchableOpacity style={styles.fab} onPress={() => setModalVisible(true)}>
+        <Text style={styles.fabTexto}>+</Text>
       </TouchableOpacity>
-    </ScrollView>
+
+      <ModalTransaccion
+        visible={modalVisible}
+        onCerrar={() => setModalVisible(false)}
+        onGuardado={transaccionGuardada}
+      />
+    </View>
   );
 }
 
@@ -272,7 +291,7 @@ const styles = StyleSheet.create({
   contenido: {
     paddingHorizontal: 20,
     paddingTop: 56,
-    paddingBottom: 32,
+    paddingBottom: 100,
     gap: 14,
   },
   centrado: {
@@ -460,5 +479,22 @@ const styles = StyleSheet.create({
     color: '#85858C',
     fontSize: 15,
     fontWeight: '600',
+  },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    width: 50,
+    height: 50,
+    borderRadius: 18,
+    backgroundColor: '#1A1A1D',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  fabTexto: {
+    color: '#CFEA5E',
+    fontSize: 28,
+    fontWeight: '600',
+    marginTop: -2,
   },
 });
