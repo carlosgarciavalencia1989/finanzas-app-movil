@@ -1,18 +1,15 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Redirect, Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import { URL_API } from '@/constants/api';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { borrarToken, obtenerToken } from '@/services/sesion';
 
 type EstadoSesion = 'revisando' | 'dentro' | 'fuera';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
   const [estado, setEstado] = useState<EstadoSesion>('revisando');
 
   useEffect(() => {
@@ -64,7 +61,8 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+        tabBarActiveTintColor: '#1A1A1D',
+        tabBarInactiveTintColor: '#85858C',
         headerShown: false,
         tabBarButton: HapticTab,
       }}>
@@ -72,14 +70,14 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Inicio',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          tabBarIcon: ({ color }) => <MaterialIcons size={24} name="home" color={color} />,
         }}
       />
       <Tabs.Screen
-        name="explore"
+        name="presupuestos"
         options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          title: 'Presup.',
+          tabBarIcon: ({ color }) => <MaterialIcons size={24} name="track-changes" color={color} />,
         }}
       />
     </Tabs>

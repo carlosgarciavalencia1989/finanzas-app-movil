@@ -13,6 +13,7 @@ import ModalTransaccion from '@/components/modal-transaccion';
 import { pedirConToken, SesionVencidaError } from '@/services/api';
 import { borrarToken } from '@/services/sesion';
 import { formatoCOP } from '@/utils/formato';
+import { buscarAlerta, colorPorPorcentaje, Presupuesto } from '@/utils/presupuestos';
 
 type Resumen = {
   ingresos: number;
@@ -26,15 +27,6 @@ type Perfil = {
   email: string;
 };
 
-type Presupuesto = {
-  id: number;
-  categoria: string;
-  limite: number;
-  gastado: number;
-  porcentaje: number;
-  estado: string;
-};
-
 type Transaccion = {
   id: number;
   monto: number;
@@ -42,11 +34,6 @@ type Transaccion = {
   categoria: string;
   descripcion: string | null;
   fecha: string;
-};
-
-type Alerta = {
-  tipo: 'roja' | 'ambar';
-  mensaje: string;
 };
 
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -70,36 +57,6 @@ function fechaDeHoy() {
 function fechaCorta(fechaTexto: string) {
   const fecha = new Date(fechaTexto);
   return `${fecha.getDate()} ${MESES[fecha.getMonth()].slice(0, 3)}`;
-}
-
-function colorPorPorcentaje(porcentaje: number) {
-  if (porcentaje >= 100) {
-    return '#D45F4D';
-  }
-  if (porcentaje >= 80) {
-    return '#DD9F38';
-  }
-  return '#3E8C5C';
-}
-
-function buscarAlerta(presupuestos: Presupuesto[]): Alerta | null {
-  const excedido = presupuestos.find((p) => p.porcentaje >= 100);
-  if (excedido) {
-    return {
-      tipo: 'roja',
-      mensaje: `⚠ ${excedido.categoria}: te pasaste ${formatoCOP(excedido.gastado - excedido.limite)}`,
-    };
-  }
-
-  const cerca = presupuestos.find((p) => p.porcentaje >= 80);
-  if (cerca) {
-    return {
-      tipo: 'ambar',
-      mensaje: `${cerca.categoria}: te quedan ${formatoCOP(cerca.limite - cerca.gastado)} este mes`,
-    };
-  }
-
-  return null;
 }
 
 export default function InicioScreen() {
