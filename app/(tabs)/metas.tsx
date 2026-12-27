@@ -80,7 +80,10 @@ export default function MetasScreen() {
         const esHeroe = indice === 0;
 
         return (
-          <View key={meta.id} style={esHeroe ? styles.tarjetaHeroe : styles.tarjeta}>
+          <TouchableOpacity
+            key={meta.id}
+            style={esHeroe ? styles.tarjetaHeroe : styles.tarjeta}
+            onPress={() => router.push(`/meta/${meta.id}`)}>
             <View style={styles.filaTitulo}>
               <Text style={esHeroe ? styles.nombreHeroe : styles.nombre}>{meta.nombre}</Text>
               <Text style={esHeroe ? styles.porcentajeHeroe : styles.porcentaje}>
@@ -107,7 +110,7 @@ export default function MetasScreen() {
             <Text style={esHeroe ? styles.cuotaHeroe : styles.detalle}>
               Cuota sugerida: {formatoCOP(meta.cuota_mensual)}/mes
             </Text>
-          </View>
+          </TouchableOpacity>
         );
       })}
 
