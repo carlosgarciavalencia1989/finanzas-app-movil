@@ -25,6 +25,20 @@ type Perfil = {
   email: string;
 };
 
+type Presupuesto = {
+  id: number;
+  categoria: string;
+  limite: number;
+  gastado: number;
+  porcentaje: number;
+  estado: string;
+};
+
+type Alerta = {
+  tipo: 'roja' | 'ambar';
+  mensaje: string;
+};
+
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
   'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -34,21 +48,54 @@ function fechaDeHoy() {
   return `${DIAS[hoy.getDay()]}, ${hoy.getDate()} de ${MESES[hoy.getMonth()]}`;
 }
 
+function colorPorPorcentaje(porcentaje: number) {
+  if (porcentaje >= 100) {
+    return '#D45F4D';
+  }
+  if (porcentaje >= 80) {
+    return '#DD9F38';
+  }
+  return '#3E8C5C';
+}
+
+function buscarAlerta(presupuestos: Presupuesto[]): Alerta | null {
+  const excedido = presupuestos.find((p) => p.porcentaje >= 100);
+  if (excedido) {
+    return {
+      tipo: 'roja',
+      mensaje: `⚠ ${excedido.categoria}: te pasaste ${formatoCOP(excedido.gastado - excedido.limite)}`,
+    };
+  }
+
+  const cerca = presupuestos.find((p) => p.porcentaje >= 80);
+  if (cerca) {
+    return {
+      tipo: 'ambar',
+      mensaje: `${cerca.categoria}: te quedan ${formatoCOP(cerca.limite - cerca.gastado)} este mes`,
+    };
+  }
+
+  return null;
+}
+
 export default function InicioScreen() {
   const router = useRouter();
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [resumen, setResumen] = useState<Resumen | null>(null);
+  const [presupuestos, setPresupuestos] = useState<Presupuesto[]>([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
     async function cargarDatos() {
       try {
-        const [datosPerfil, datosResumen] = await Promise.all([
+        const [datosPerfil, datosResumen, datosPresupuestos] = await Promise.all([
           pedirConToken('/perfil'),
           pedirConToken('/analisis/resumen'),
+          pedirConToken('/presupuestos'),
         ]);
         setPerfil(datosPerfil);
         setResumen(datosResumen);
+        setPresupuestos(datosPresupuestos);
       } catch (e) {
         if (e instanceof SesionVencidaError) {
           router.replace('/login');
@@ -83,6 +130,12 @@ export default function InicioScreen() {
     );
   }
 
+  const totalLimite = presupuestos.reduce((suma, p) => suma + p.limite, 0);
+  const totalGastado = presupuestos.reduce((suma, p) => suma + p.gastado, 0);
+  const porcentajeTotal = totalLimite > 0 ? Math.round((totalGastado / totalLimite) * 100) : 0;
+  const colorTotal = colorPorPorcentaje(porcentajeTotal);
+  const alerta = buscarAlerta(presupuestos);
+
   return (
     <ScrollView style={styles.pantalla} contentContainerStyle={styles.contenido}>
       <View style={styles.header}>
@@ -110,6 +163,36 @@ export default function InicioScreen() {
           </View>
         </View>
       </View>
+
+      {alerta !== null && (
+        <View style={alerta.tipo === 'roja' ? styles.alertaRoja : styles.alertaAmbar}>
+          <Text style={alerta.tipo === 'roja' ? styles.alertaRojaTexto : styles.alertaAmbarTexto}>
+            {alerta.mensaje}
+          </Text>
+        </View>
+      )}
+
+      {presupuestos.length > 0 && (
+        <View style={styles.tarjeta}>
+          <View style={styles.filaTitulo}>
+            <Text style={styles.tarjetaTitulo}>Presupuesto del mes</Text>
+            <Text style={[styles.porcentaje, { color: colorTotal }]}>{porcentajeTotal}%</Text>
+          </View>
+
+          <View style={styles.barraFondo}>
+            <View
+              style={[
+                styles.barraRelleno,
+                { width: `${Math.min(porcentajeTotal, 100)}%`, backgroundColor: colorTotal },
+              ]}
+            />
+          </View>
+
+          <Text style={styles.montos}>
+            {formatoCOP(totalGastado)} de {formatoCOP(totalLimite)}
+          </Text>
+        </View>
+      )}
 
       <TouchableOpacity style={styles.botonSalir} onPress={cerrarSesion}>
         <Text style={styles.botonSalirTexto}>Cerrar sesión</Text>
@@ -203,6 +286,65 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
     marginTop: 4,
+  },
+  alertaRoja: {
+    backgroundColor: '#FBEEEB',
+    borderWidth: 1,
+    borderColor: '#D45F4D',
+    borderRadius: 16,
+    padding: 14,
+  },
+  alertaRojaTexto: {
+    color: '#B5402E',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  alertaAmbar: {
+    backgroundColor: '#FBF3E4',
+    borderWidth: 1,
+    borderColor: '#DD9F38',
+    borderRadius: 16,
+    padding: 14,
+  },
+  alertaAmbarTexto: {
+    color: '#9A6A12',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  tarjeta: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+  },
+  filaTitulo: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  tarjetaTitulo: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1A1A1D',
+  },
+  porcentaje: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  barraFondo: {
+    height: 8,
+    borderRadius: 8,
+    backgroundColor: '#E3E3E8',
+    marginTop: 12,
+    overflow: 'hidden',
+  },
+  barraRelleno: {
+    height: 8,
+    borderRadius: 8,
+  },
+  montos: {
+    fontSize: 13,
+    color: '#85858C',
+    marginTop: 10,
   },
   botonSalir: {
     marginTop: 24,
