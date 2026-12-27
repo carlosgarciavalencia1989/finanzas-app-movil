@@ -34,6 +34,15 @@ type Presupuesto = {
   estado: string;
 };
 
+type Transaccion = {
+  id: number;
+  monto: number;
+  tipo: string;
+  categoria: string;
+  descripcion: string | null;
+  fecha: string;
+};
+
 type Alerta = {
   tipo: 'roja' | 'ambar';
   mensaje: string;
@@ -43,9 +52,23 @@ const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', '
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
   'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
+const COLORES_CATEGORIA: Record<string, string> = {
+  Comida: '#1F6F5C',
+  Transporte: '#DD9F38',
+  Ocio: '#D45F4D',
+  Hogar: '#7C8B9A',
+  Nómina: '#3E8C5C',
+  Freelance: '#3E8C5C',
+};
+
 function fechaDeHoy() {
   const hoy = new Date();
   return `${DIAS[hoy.getDay()]}, ${hoy.getDate()} de ${MESES[hoy.getMonth()]}`;
+}
+
+function fechaCorta(fechaTexto: string) {
+  const fecha = new Date(fechaTexto);
+  return `${fecha.getDate()} ${MESES[fecha.getMonth()].slice(0, 3)}`;
 }
 
 function colorPorPorcentaje(porcentaje: number) {
@@ -83,19 +106,23 @@ export default function InicioScreen() {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [presupuestos, setPresupuestos] = useState<Presupuesto[]>([]);
+  const [transacciones, setTransacciones] = useState<Transaccion[]>([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
     async function cargarDatos() {
       try {
-        const [datosPerfil, datosResumen, datosPresupuestos] = await Promise.all([
-          pedirConToken('/perfil'),
-          pedirConToken('/analisis/resumen'),
-          pedirConToken('/presupuestos'),
-        ]);
+        const [datosPerfil, datosResumen, datosPresupuestos, datosTransacciones] =
+          await Promise.all([
+            pedirConToken('/perfil'),
+            pedirConToken('/analisis/resumen'),
+            pedirConToken('/presupuestos'),
+            pedirConToken('/transacciones'),
+          ]);
         setPerfil(datosPerfil);
         setResumen(datosResumen);
         setPresupuestos(datosPresupuestos);
+        setTransacciones(datosTransacciones);
       } catch (e) {
         if (e instanceof SesionVencidaError) {
           router.replace('/login');
@@ -135,6 +162,10 @@ export default function InicioScreen() {
   const porcentajeTotal = totalLimite > 0 ? Math.round((totalGastado / totalLimite) * 100) : 0;
   const colorTotal = colorPorPorcentaje(porcentajeTotal);
   const alerta = buscarAlerta(presupuestos);
+
+  const recientes = [...transacciones]
+    .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
+    .slice(0, 5);
 
   return (
     <ScrollView style={styles.pantalla} contentContainerStyle={styles.contenido}>
@@ -193,6 +224,38 @@ export default function InicioScreen() {
           </Text>
         </View>
       )}
+
+      <View style={styles.tarjeta}>
+        <Text style={styles.tarjetaTitulo}>Movimientos</Text>
+
+        {recientes.length === 0 && (
+          <Text style={styles.montos}>Aún no hay movimientos</Text>
+        )}
+
+        {recientes.map((t) => {
+          const esIngreso = t.tipo === 'ingreso';
+          const color = COLORES_CATEGORIA[t.categoria] ?? '#85858C';
+
+          return (
+            <View key={t.id} style={styles.fila}>
+              <View style={[styles.icono, { backgroundColor: color }]}>
+                <Text style={styles.iconoTexto}>{t.categoria.charAt(0).toUpperCase()}</Text>
+              </View>
+
+              <View style={styles.filaTextos}>
+                <Text style={styles.filaNombre}>{t.descripcion ?? t.categoria}</Text>
+                <Text style={styles.filaSubtitulo}>
+                  {t.categoria} · {fechaCorta(t.fecha)}
+                </Text>
+              </View>
+
+              <Text style={[styles.filaMonto, esIngreso && styles.filaMontoIngreso]}>
+                {esIngreso ? '+' : '-'}{formatoCOP(t.monto)}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
 
       <TouchableOpacity style={styles.botonSalir} onPress={cerrarSesion}>
         <Text style={styles.botonSalirTexto}>Cerrar sesión</Text>
@@ -345,6 +408,45 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#85858C',
     marginTop: 10,
+  },
+  fila: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 14,
+  },
+  icono: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  iconoTexto: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  filaTextos: {
+    flex: 1,
+  },
+  filaNombre: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1A1A1D',
+  },
+  filaSubtitulo: {
+    fontSize: 12,
+    color: '#85858C',
+    marginTop: 2,
+  },
+  filaMonto: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1A1A1D',
+  },
+  filaMontoIngreso: {
+    color: '#3E8C5C',
   },
   botonSalir: {
     marginTop: 24,
